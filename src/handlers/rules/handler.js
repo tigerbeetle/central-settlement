@@ -149,7 +149,8 @@ async function registerRules () {
  */
 async function registerAllHandlers () {
   try {
-    await registerRules()
+    // TODO(LD): reenable once we have the ability to switch this off elsewhere
+    // await registerRules()
     return true
   } catch (err) {
     Logger.isErrorEnabled && Logger.error(err)

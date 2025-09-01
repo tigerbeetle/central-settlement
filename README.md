@@ -103,3 +103,25 @@ For more information on anchore and anchore-cli, refer to:
 - [Anchore CLI](https://github.com/anchore/anchore-cli)
 - [Circle Orb Registry](https://circleci.com/orbs/registry/orb/anchore/anchore-engine)
 - 
+
+
+## Bundling the swagger file
+
+To improve startup time, we can use `swagger-cli` to pre-bundle the swagger file. 
+This resolves all '$ref's ahread of time, speeding up the HapiOpenAPI plugin.
+
+```bash
+npx swagger-cli bundle ./src/interface/swagger.json --outfile ./src/interface/swagger-bundled.json --type json
+```
+
+Then, in `src/api/routes.js`, we can use the bundled file instead of the plain swagger file.
+
+```js
+module.exports = {
+  plugin: HapiOpenAPI,
+  options: {
+    api: Path.resolve(__dirname, '../interface/swagger-bundled.json'),
+    handlers: Path.resolve(__dirname, './handlers')
+  }
+}
+```

@@ -76,7 +76,8 @@ const registerPlugins = async (server) => {
   await server.register([
     Inert,
     Vision,
-    Blipp,
+    // TODO(LD): add to config options
+    // Blipp,
     ErrorHandling,
     RawPayloadToDataUri,
     HapiEventPlugin

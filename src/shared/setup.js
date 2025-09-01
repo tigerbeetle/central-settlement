@@ -47,7 +47,7 @@ const getEnums = (id) => {
   return Enums[id]()
 }
 
-async function connectDatabase () {
+async function connectDatabase() {
   Logger.isDebugEnabled && Logger.debug(`Connecting to DB ${JSON.stringify(Config.DATABASE)}`)
   await Db.connect(Config.DATABASE)
   const dbLoadedTables = Db._tables ? Db._tables.length : -1
@@ -63,6 +63,10 @@ async function connectDatabase () {
 
 const createServer = async function (port, modules) {
   try {
+    const measurements = []
+    let step = 0
+    measurements.push(performance.now())
+
     const server = new Hapi.Server({
       port,
       routes: {
@@ -89,7 +93,16 @@ const createServer = async function (port, modules) {
         }
       ]
     })
+    measurements.push(performance.now())
+    step += 1
+    Logger.debug(`step: new Hapi.Server measurement: ${(measurements[step] - measurements[step - 1]).toFixed(2)}ms`)
+
+
     await connectDatabase()
+    measurements.push(performance.now())
+    step += 1
+    Logger.debug(`step: connectDatabase: measurement: ${(measurements[step] - measurements[step - 1]).toFixed(2)}ms`)
+
 
     server.method({
       name: 'enums',
@@ -112,9 +125,28 @@ const createServer = async function (port, modules) {
         }
       }
     ])
+
+    measurements.push(performance.now())
+    step += 1
+    Logger.debug(`step: server.method, server.ext measurement: ${(measurements[step] - measurements[step - 1]).toFixed(2)}ms`)
+
     await Plugins.registerPlugins(server)
+    measurements.push(performance.now())
+    step += 1
+    Logger.debug(`step: Plugins.registerPlugins measurement: ${(measurements[step] - measurements[step - 1]).toFixed(2)}ms`)
+
     await server.register(modules)
+
+    measurements.push(performance.now())
+    step += 1
+    Logger.debug(`step: server.register(modules): measurement: ${(measurements[step] - measurements[step - 1]).toFixed(2)}ms`)
+
+
     await server.start()
+
+    measurements.push(performance.now())
+    step += 1
+    Logger.debug(`step: server.start() measurement: ${(measurements[step] - measurements[step - 1]).toFixed(2)}ms`)
 
     try {
       server.plugins.openapi.setHost(server.info.host + ':' + server.info.port)
@@ -200,6 +232,10 @@ const createHandlers = async (handlers) => {
  * @returns {object} Returns HTTP Server object
  */
 const initialize = async function (options = { modules: [], runHandlers: false, handlers: [] }) {
+  const measurements = []
+  let step = 0
+  measurements.push(performance.now())
+
   const { service, port, modules, runHandlers, handlers } = options
   let server
   let error
@@ -217,6 +253,11 @@ const initialize = async function (options = { modules: [], runHandlers: false, 
       Logger.isErrorEnabled && Logger.error(error)
       throw error
   }
+  measurements.push(performance.now())
+  step += 1
+  Logger.debug(`step: createServer: measurement: ${(measurements[step] - measurements[step - 1]).toFixed(2)}ms`)
+
+
   if (runHandlers) {
     if (Array.isArray(handlers) && handlers.length > 0) {
       await createHandlers(handlers)
@@ -224,6 +265,11 @@ const initialize = async function (options = { modules: [], runHandlers: false, 
       await RegisterHandlers.registerAllHandlers()
     }
   }
+
+  measurements.push(performance.now())
+  step += 1
+  Logger.debug(`step: run handlers measurement: ${(measurements[step] - measurements[step - 1]).toFixed(2)}ms`)
+
 
   return server
 }
